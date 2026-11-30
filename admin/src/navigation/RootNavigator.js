@@ -122,7 +122,12 @@ export default function RootNavigator({ onBootReady }) {
   }
 
   return (
-    <NavigationContainer ref={navigationRef}>
+    <NavigationContainer
+      ref={navigationRef}
+      // Web/PWA: o título da aba (e do app instalado) fica sempre "Glowly Business",
+      // em vez do nome interno da tela.
+      documentTitle={{ formatter: () => "Glowly Business" }}
+    >
       <ErrorBoundary>{renderContent()}</ErrorBoundary>
     </NavigationContainer>
   );

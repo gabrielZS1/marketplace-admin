@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Dimensions,
+  Platform,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -167,6 +168,16 @@ export default function AgendaScreen({ navigation, route }) {
   // Recarrega os agendamentos automaticamente quando uma notificação push
   // chega (cliente fez um novo agendamento), mesmo com o app já aberto
   useEffect(() => {
+    // Versão web (PWA): o service worker avisa a página quando chega um Web Push.
+    if (Platform.OS === "web") {
+      if (typeof navigator === "undefined" || !navigator.serviceWorker) return undefined;
+      const onMessage = (event) => {
+        if (event.data?.source === "glowly-push") fetchAppointments();
+      };
+      navigator.serviceWorker.addEventListener("message", onMessage);
+      return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+    }
+
     const subscription = Notifications.addNotificationReceivedListener(() => {
       fetchAppointments();
     });

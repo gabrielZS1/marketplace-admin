@@ -21,6 +21,15 @@ export function configureGoogleSignIn() {
   configured = true;
 }
 
+export function isGoogleSignInAvailable() {
+  return !!WEB_CLIENT_ID;
+}
+
+// Só existe na web (volta do redirecionamento do Google — ver googleSignIn.web.js).
+export function consumeGoogleRedirect() {
+  return null;
+}
+
 /**
  * Abre o fluxo do Google e devolve { idToken } — ou null se o usuário cancelou.
  * Lança Error (mensagem pt-BR) em qualquer outra falha.

@@ -7,7 +7,7 @@
 // Atribuição exigida (OpenFreeMap + OpenMapTiles + OpenStreetMap) é mostrada pelo
 // componente React Native, por isso o controle de atribuição do MapLibre fica desligado.
 
-const MAPLIBRE_VERSION = "4.7.1";
+export const MAPLIBRE_VERSION = "4.7.1";
 export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
 
 export function buildMapHtml(latitude, longitude, zoom = 15) {

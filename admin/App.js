@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import ErrorBoundary from "./src/components/ErrorBoundary";
 import IntroSplash from "./src/components/IntroSplash";
+import InstallAppPrompt from "./src/components/InstallAppPrompt";
 import RootNavigator from "./src/navigation/RootNavigator";
 import { setupErrorHandlers } from "./src/utils/setupErrorHandlers";
 import { configureGoogleSignIn } from "./src/services/googleSignIn";
@@ -28,7 +29,10 @@ export default function App() {
         </ErrorBoundary>
         {showIntro ? (
           <IntroSplash ready={bootReady} onFinish={() => setShowIntro(false)} />
-        ) : null}
+        ) : (
+          // Versão web (PWA): convite para instalar na tela de início.
+          <InstallAppPrompt />
+        )}
       </View>
     </SafeAreaProvider>
   );

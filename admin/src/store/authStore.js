@@ -1,10 +1,13 @@
+import { Platform } from "react-native";
 import { create } from "zustand";
 import { authApi } from "../api/authApi";
 import { apiClient } from "../api/client";
 import { secureStorage } from "../utils/secureStorage";
-import { signInWithGoogle } from "../services/googleSignIn";
+import { consumeGoogleRedirect, signInWithGoogle } from "../services/googleSignIn";
 import { registerForPushNotificationsAsync } from "../../pushNotifications";
 import { getNotificationsEnabled } from "../utils/notificationPref";
+import { disableWebPush, syncWebPush } from "../services/webPush";
+import { webPushApi } from "../api/webPushApi";
 import logger from "../utils/logger";
 
 const ALLOWED_ROLES = ["BUSINESS_OWNER", "EMPLOYEE"];
@@ -12,6 +15,12 @@ const ALLOWED_ROLES = ["BUSINESS_OWNER", "EMPLOYEE"];
 export async function setupPushNotifications() {
   try {
     if (!(await getNotificationsEnabled())) return;
+
+    // Versão web (PWA): Web Push, só se a pessoa já permitiu neste navegador.
+    if (Platform.OS === "web") {
+      await syncWebPush(webPushApi);
+      return;
+    }
 
     const token = await registerForPushNotificationsAsync();
     if (!token) return;
@@ -79,6 +88,8 @@ export const useAuthStore = create((set, get) => ({
   async loginWithGoogle() {
     set({ isLoading: true, error: null });
     try {
+      // No celular devolve o token; na web a página vai para o Google e volta
+      // pelo restoreSession() (consumeGoogleRedirect).
       const google = await signInWithGoogle();
 
       // Usuário cancelou o popup do Google — não é erro.
@@ -87,7 +98,21 @@ export const useAuthStore = create((set, get) => ({
         return { success: false, cancelled: true };
       }
 
-      const response = await authApi.loginWithGoogle({ idToken: google.idToken });
+      return await get().completeGoogleLogin(google.idToken);
+    } catch (err) {
+      set({
+        isLoading: false,
+        error: err.message || "Não foi possível entrar com o Google.",
+      });
+      return { success: false };
+    }
+  },
+
+  // Troca o ID token do Google pela sessão do Glowly (celular e web).
+  async completeGoogleLogin(idToken) {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await authApi.loginWithGoogle({ idToken });
 
       if (!ALLOWED_ROLES.includes(response.role)) {
         set({
@@ -188,6 +213,8 @@ export const useAuthStore = create((set, get) => ({
   },
 
   async logout() {
+    // Web: este navegador para de receber os avisos da conta que está saindo.
+    if (Platform.OS === "web") await disableWebPush(webPushApi);
     await secureStorage.removeToken();
     set({ user: null, token: null });
   },
@@ -199,6 +226,15 @@ export const useAuthStore = create((set, get) => ({
   },
 
   async restoreSession() {
+    // Web: voltando da tela de login do Google (ver googleSignIn.web.js).
+    const googleRedirect = consumeGoogleRedirect();
+    if (googleRedirect?.idToken) {
+      const result = await get().completeGoogleLogin(googleRedirect.idToken);
+      if (result.success) return get().token;
+    } else if (googleRedirect?.error) {
+      set({ error: googleRedirect.error });
+    }
+
     const token = await secureStorage.getToken();
     if (!token) return null;
 
