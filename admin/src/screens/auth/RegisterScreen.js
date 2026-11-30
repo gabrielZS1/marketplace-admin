@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { Mail, Eye, EyeOff, Check } from "lucide-react-native";
 import { useAuthStore } from "../../store/authStore";
+import { isGoogleSignInAvailable } from "../../services/googleSignIn";
 import useScreenScale from "../../hooks/useScreenScale";
 import { openLegal } from "../../constants/legal";
 import TurnstileWidget, {
@@ -467,8 +468,10 @@ export default function RegisterScreen({ navigation }) {
         )}
       </TouchableOpacity>
 
-      {/* Google fica só no Android: a Apple exige "Entrar com Apple" junto de qualquer login social. */}
-      {Platform.OS !== "ios" && (
+      {/* Google no Android e na web (PWA). No app nativo do iPhone fica de fora: a Apple exige
+          "Entrar com Apple" junto de qualquer login social. Na web o login vai para a tela do
+          Google e volta (ver services/googleSignIn.web.js). */}
+      {Platform.OS !== "ios" && isGoogleSignInAvailable() && (
       <>
       {/* SEPARADOR */}
 

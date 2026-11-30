@@ -24,6 +24,7 @@ import {
   FileText,
   ShieldCheck,
   Trash2,
+  Download,
 } from "lucide-react-native";
 
 import { useAuthStore } from "../../store/authStore";
@@ -35,6 +36,15 @@ import { uploadEmployeePhoto } from "../../api/employeeApi";
 import { mediaUrl } from "../../utils/mediaUrl";
 import { openLegal } from "../../constants/legal";
 import Screen from "../../components/ui/Screen";
+import { openInstallGuide, useCanInstallApp } from "../../components/InstallAppPrompt";
+
+// Só na versão web (PWA) e enquanto o app não foi instalado na tela de início.
+const INSTALL_SECTION = {
+  title: "App",
+  items: [
+    { label: "Instalar o app", hint: "Adicionar o Glowly Business à tela de início", icon: Download, onPress: openInstallGuide },
+  ],
+};
 
 const OWNER_SECTIONS = [
   {
@@ -183,9 +193,13 @@ export default function SettingsScreen({ navigation }) {
   const email = useAuthStore((state) => state.user?.email);
   const isOwner = useIsOwner();
 
-  const sections = isOwner
-    ? [...OWNER_SECTIONS, COMMON_SECTION, LEGAL_SECTION]
-    : [COMMON_SECTION, LEGAL_SECTION];
+  const canInstall = useCanInstallApp();
+  const sections = [
+    ...(canInstall ? [INSTALL_SECTION] : []),
+    ...(isOwner
+      ? [...OWNER_SECTIONS, COMMON_SECTION, LEGAL_SECTION]
+      : [COMMON_SECTION, LEGAL_SECTION]),
+  ];
 
   function confirmLogout() {
     Alert.alert("Sair da conta", "Você vai precisar entrar de novo neste aparelho.", [

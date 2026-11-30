@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
-import { WebView } from "react-native-webview";
 import { MapPin } from "lucide-react-native";
 import { buildMapHtml } from "./mapHtml";
+import MapFrame from "./MapFrame";
 
 /**
  * Mapa gratuito e sem chave de API: MapLibre GL + OpenFreeMap dentro de um WebView.
@@ -41,30 +41,13 @@ export default function LocationMap({
       {hasCoords ? (
         <>
           {/* key: ao trocar de endereço o mapa é recriado já na nova coordenada */}
-          <WebView
+          <MapFrame
             key={`${latitude},${longitude}`}
-            source={{ html }}
-            originWhitelist={["about:*", "data:*"]}
-            javaScriptEnabled
-            domStorageEnabled
-            scrollEnabled={false}
-            bounces={false}
-            overScrollMode="never"
-            pointerEvents="none"
-            setSupportMultipleWindows={false}
-            style={{ flex: 1, backgroundColor: "#F3F4F6" }}
-            onLoadStart={() => setStatus("loading")}
-            onMessage={(e) => {
-              const msg = e.nativeEvent.data;
-              if (msg === "loaded") setStatus("ready");
-              else if (msg === "error") setStatus("error");
-            }}
-            onError={() => setStatus("error")}
-            onHttpError={() => setStatus("error")}
-            // Nada de navegar pra fora do mapa (ex.: toque em algum link da página).
-            onShouldStartLoadWithRequest={(req) =>
-              /^(about:|data:)/i.test(req.url)
-            }
+            html={html}
+            latitude={latitude}
+            longitude={longitude}
+            zoom={ZOOM}
+            onStatus={setStatus}
           />
 
           {status === "loading" ? (

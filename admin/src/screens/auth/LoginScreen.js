@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { Eye, EyeOff, Mail } from "lucide-react-native";
 import { useAuthStore } from "../../store/authStore";
+import { isGoogleSignInAvailable } from "../../services/googleSignIn";
 import useScreenScale from "../../hooks/useScreenScale";
 
 const MAX_EMAIL_LENGTH = 100;
@@ -248,8 +249,10 @@ export default function LoginScreen({ navigation }) {
         </Text>
       </TouchableOpacity>
 
-      {/* Google fica só no Android: a Apple exige "Entrar com Apple" junto de qualquer login social. */}
-      {Platform.OS !== "ios" && (
+      {/* Google no Android e na web (PWA). No app nativo do iPhone fica de fora: a Apple exige
+          "Entrar com Apple" junto de qualquer login social. Na web o login vai para a tela do
+          Google e volta (ver services/googleSignIn.web.js). */}
+      {Platform.OS !== "ios" && isGoogleSignInAvailable() && (
       <>
       {/* Separador */}
       <View className="my-8 flex-row items-center">
