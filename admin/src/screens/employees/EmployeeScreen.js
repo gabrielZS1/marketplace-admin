@@ -24,6 +24,7 @@ import {
 } from "../../api/employeeApi";
 import { useImagePicker } from "../../hooks/useImagePicker";
 import { mediaUrl } from "../../utils/mediaUrl";
+import { uploadErrorMessage } from "../../utils/imageUpload";
 
 import { useBusinessStore } from "../../store/businessStore";
 import { useContentTopPadding } from "../../hooks/useContentTopPadding";
@@ -97,7 +98,7 @@ export default function EmployeeScreen({ navigation }) {
         )
       );
     } catch (error) {
-      Alert.alert("Erro", error?.message || "Não foi possível enviar a foto.");
+      Alert.alert("Não foi possível enviar a foto", uploadErrorMessage(error, "Tente de novo."));
     }
   }
 

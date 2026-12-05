@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import { appendImage, uploadHeaders } from "../utils/imageUpload";
 
 // Listar funcionários ativos
 export async function getEmployees(businessId) {
@@ -49,16 +50,13 @@ export async function updateEmployee(
 export async function uploadEmployeePhoto(businessId, employeeId, imageUri) {
   const formData = new FormData();
 
-  formData.append("file", {
-    uri: imageUri,
-    name: "photo.jpg",
-    type: "image/jpeg",
-  });
+  // No navegador (PWA) a foto precisa ir como arquivo de verdade — ver imageUpload.js.
+  await appendImage(formData, imageUri, "photo");
 
   const response = await apiClient.post(
     `/businesses/${businessId}/employees/${employeeId}/photo`,
     formData,
-    { headers: { "Content-Type": "multipart/form-data" } }
+    { headers: uploadHeaders(), timeout: 120000 }
   );
 
   return response.data;
