@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   ScrollView,
   Text,
@@ -14,6 +13,8 @@ import { useImagePicker } from "../../hooks/useImagePicker";
 import { businessApi } from "../../api/businessApi";
 import { mediaUrl } from "../../utils/mediaUrl";
 import { PhotoRowSkeleton } from "../skeletons";
+import { notify, confirmAction } from "../../utils/notify";
+import { uploadErrorMessage } from "../../utils/imageUpload";
 
 /**
  * Galeria gerenciável de fotos de uma categoria ("PORTFOLIO" | "WORKSPACE").
@@ -46,28 +47,25 @@ export default function PhotoManager({ businessId, category, title, hint }) {
       await businessApi.uploadPhoto(businessId, uri, category);
       load();
     } catch (err) {
-      Alert.alert("Erro", err.message || "Não foi possível enviar a foto.");
+      notify("Não foi possível enviar a foto", uploadErrorMessage(err, "Tente de novo."));
     } finally {
       setUploading(false);
     }
   }
 
-  function remove(photo) {
-    Alert.alert("Remover foto", "Tem certeza que quer remover esta foto?", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Remover",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await businessApi.deletePhoto(businessId, photo.id);
-            setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
-          } catch (err) {
-            Alert.alert("Erro", err.message || "Não foi possível remover.");
-          }
-        },
-      },
-    ]);
+  async function remove(photo) {
+    const ok = await confirmAction(
+      "Remover foto",
+      "Tem certeza que quer remover esta foto?",
+      "Remover"
+    );
+    if (!ok) return;
+    try {
+      await businessApi.deletePhoto(businessId, photo.id);
+      setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
+    } catch (err) {
+      notify("Não foi possível remover a foto", uploadErrorMessage(err, "Tente de novo."));
+    }
   }
 
   return (

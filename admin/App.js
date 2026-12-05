@@ -10,12 +10,14 @@ import IntroSplash from "./src/components/IntroSplash";
 import InstallAppPrompt from "./src/components/InstallAppPrompt";
 import RootNavigator from "./src/navigation/RootNavigator";
 import { setupErrorHandlers } from "./src/utils/setupErrorHandlers";
+import { installWebAlert } from "./src/utils/webAlert";
 import { configureGoogleSignIn } from "./src/services/googleSignIn";
 import { initMonitoring } from "./src/services/monitoring";
 
 // Relatório de falhas: só liga em produção e com EXPO_PUBLIC_SENTRY_DSN configurado.
 initMonitoring();
 setupErrorHandlers();
+installWebAlert();
 configureGoogleSignIn();
 
 export default function App() {

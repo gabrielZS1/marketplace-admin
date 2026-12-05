@@ -19,6 +19,8 @@ import Toggle from "../../components/ui/Toggle";
 import Button from "../../components/ui/Button";
 import PhotoManager from "../../components/business/PhotoManager";
 import { mediaUrl } from "../../utils/mediaUrl";
+import { notify } from "../../utils/notify";
+import { uploadErrorMessage } from "../../utils/imageUpload";
 import { BusinessDetailsSkeleton } from "../../components/skeletons";
 import { formatPhone, formatHandle, isValidPhone } from "../../utils/phone";
 
@@ -106,7 +108,7 @@ export default function BusinessDetailsScreen({ navigation }) {
       await businessApi.uploadLogo(businessId, uri);
       await load();
     } catch (err) {
-      Alert.alert("Erro", err.message || "Não foi possível enviar a logo.");
+      notify("Não foi possível enviar a foto", uploadErrorMessage(err, "Tente de novo."));
     } finally {
       setUploadingLogo(false);
     }
