@@ -23,6 +23,17 @@ import { ServiceListSkeleton } from "../../components/skeletons";
 
 const OVERLAY_MAX = 0.5;
 
+// Sugestões de seção (o cliente vê os serviços agrupados por elas, como "CORTES",
+// "COMBOS"...). O dono pode digitar qualquer outra.
+const SECTION_SUGGESTIONS = [
+  "Cortes",
+  "Barba",
+  "Combos",
+  "Coloração",
+  "Tratamentos",
+  "Serviços rápidos",
+];
+
 function money(v) {
   return `R$ ${Number(v || 0).toFixed(2).replace(".", ",")}`;
 }
@@ -38,8 +49,25 @@ export default function ManageServicesScreen({ navigation }) {
   const [name, setName] = useState("");
   const [duration, setDuration] = useState("");
   const [price, setPrice] = useState("");
+  const [category, setCategory] = useState("");
+  const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
+
+  // Seções que o estabelecimento já usa primeiro, depois as sugestões padrão.
+  const sectionSuggestions = (() => {
+    const seen = new Set();
+    const list = [];
+    for (const value of [...services.map((s) => s.category), ...SECTION_SUGGESTIONS]) {
+      const text = (value || "").trim();
+      const key = text.toLowerCase();
+      if (text && !seen.has(key)) {
+        seen.add(key);
+        list.push(text);
+      }
+    }
+    return list.slice(0, 10);
+  })();
 
   const overlay = useRef(new Animated.Value(0)).current;
   const sheetY = useRef(new Animated.Value(40)).current;
@@ -65,10 +93,14 @@ export default function ManageServicesScreen({ navigation }) {
           ? String(next.service.price).replace(".", ",")
           : ""
       );
+      setCategory(next.service.category || "");
+      setDescription(next.service.description || "");
     } else {
       setName("");
       setDuration("");
       setPrice("");
+      setCategory("");
+      setDescription("");
     }
     setModal(next);
     overlay.setValue(0);
@@ -101,6 +133,9 @@ export default function ManageServicesScreen({ navigation }) {
           name: name.trim(),
           durationMinutes: dur,
           price: pr,
+          // "" apaga (o servidor só ignora campos ausentes).
+          category: category.trim(),
+          description: description.trim(),
         });
         setServices((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
       } else {
@@ -109,6 +144,8 @@ export default function ManageServicesScreen({ navigation }) {
           durationMinutes: dur,
           price: pr,
           locationType: "ON_SITE",
+          category: category.trim() || null,
+          description: description.trim() || null,
         });
         setServices((prev) => [...prev, created]);
       }
@@ -181,6 +218,14 @@ export default function ManageServicesScreen({ navigation }) {
                 <Text className="ml-1 text-[12px] text-gray-400">{s.durationMinutes} min</Text>
                 <Text className="mx-1.5 text-[12px] text-gray-300">·</Text>
                 <Text className="text-[12px] font-medium text-gray-500">{money(s.price)}</Text>
+                {s.category ? (
+                  <>
+                    <Text className="mx-1.5 text-[12px] text-gray-300">·</Text>
+                    <Text numberOfLines={1} className="flex-shrink text-[12px] text-gray-400">
+                      {s.category}
+                    </Text>
+                  </>
+                ) : null}
               </View>
             </TouchableOpacity>
             <TouchableOpacity
@@ -254,6 +299,51 @@ export default function ManageServicesScreen({ navigation }) {
                 className="h-14 flex-1 rounded-2xl border border-gray-200 px-4 text-[15px] text-[#111827]"
               />
             </View>
+
+            <TextInput
+              value={category}
+              onChangeText={setCategory}
+              placeholder="Seção (ex.: Cortes, Combos)"
+              placeholderTextColor="#9CA3AF"
+              maxLength={40}
+              className="mt-3 h-14 rounded-2xl border border-gray-200 px-4 text-[15px] text-[#111827]"
+            />
+            <View className="mt-2 flex-row flex-wrap" style={{ gap: 6 }}>
+              {sectionSuggestions.map((option) => {
+                const active = category.trim().toLowerCase() === option.toLowerCase();
+                return (
+                  <TouchableOpacity
+                    key={option}
+                    activeOpacity={0.7}
+                    onPress={() => setCategory(active ? "" : option)}
+                    className={`rounded-full border px-3 py-1.5 ${
+                      active ? "border-[#111827] bg-[#111827]" : "border-gray-200 bg-white"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[12px] font-medium ${active ? "text-white" : "text-gray-600"}`}
+                    >
+                      {option}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <Text className="mt-1.5 text-[11px] text-gray-400">
+              Os clientes veem os serviços agrupados por seção.
+            </Text>
+
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Descrição (opcional)"
+              placeholderTextColor="#9CA3AF"
+              multiline
+              maxLength={300}
+              textAlignVertical="top"
+              style={{ minHeight: 84 }}
+              className="mt-3 rounded-2xl border border-gray-200 px-4 py-3 text-[15px] text-[#111827]"
+            />
 
             {formError ? (
               <Text className="mt-3 text-[13px] text-red-600">{formError}</Text>
