@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   Animated,
@@ -17,22 +17,27 @@ import { Plus, Trash2, Clock, Scissors, Pencil } from "lucide-react-native";
 
 import { useBusinessStore } from "../../store/businessStore";
 import { serviceApi } from "../../api/serviceApi";
+import { businessApi } from "../../api/businessApi";
 import Screen from "../../components/ui/Screen";
 import Button from "../../components/ui/Button";
 import { ServiceListSkeleton } from "../../components/skeletons";
 
 const OVERLAY_MAX = 0.5;
 
-// Sugestões de seção (o cliente vê os serviços agrupados por elas, como "CORTES",
-// "COMBOS"...). O dono pode digitar qualquer outra.
-const SECTION_SUGGESTIONS = [
-  "Cortes",
-  "Barba",
-  "Combos",
-  "Coloração",
-  "Tratamentos",
-  "Serviços rápidos",
-];
+// Sugestões de seção pelo tipo do estabelecimento (o cliente vê os serviços agrupados
+// por elas, como "CORTES", "COMBOS"...). São só atalhos: o dono pode digitar qualquer outra.
+const SECTION_SUGGESTIONS_BY_CATEGORY = {
+  BARBERSHOP: ["Cortes", "Barba", "Combos", "Química", "Sobrancelha"],
+  HAIRDRESSER: ["Cortes", "Coloração", "Escova e penteados", "Tratamentos", "Química"],
+  MANICURE: ["Mãos", "Pés", "Unhas em gel", "Alongamento", "Combos"],
+  EYEBROWS_LASHES: ["Sobrancelhas", "Cílios", "Design", "Henna", "Combos"],
+  SKINCARE: ["Limpeza de pele", "Tratamentos faciais", "Peeling", "Depilação"],
+  WELLNESS: ["Massagens", "Terapias", "Drenagem", "Pacotes"],
+  SPA: ["Massagens", "Banhos e rituais", "Day spa", "Pacotes"],
+  MAKEUP: ["Maquiagem social", "Noivas", "Penteados", "Pacotes"],
+};
+// Tipo "Outros" ou desconhecido: nada específico de um ramo.
+const GENERIC_SECTIONS = ["Principais", "Combos", "Pacotes", "Serviços rápidos"];
 
 function money(v) {
   return `R$ ${Number(v || 0).toFixed(2).replace(".", ",")}`;
@@ -54,11 +59,26 @@ export default function ManageServicesScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
 
-  // Seções que o estabelecimento já usa primeiro, depois as sugestões padrão.
+  // Tipo do estabelecimento (Barbearia, Manicure...), para sugerir seções do ramo.
+  const [businessCategory, setBusinessCategory] = useState(null);
+  useEffect(() => {
+    if (!businessId) return undefined;
+    let active = true;
+    businessApi
+      .getDetails(businessId)
+      .then((d) => active && setBusinessCategory(d?.category || null))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [businessId]);
+
+  // Seções que o estabelecimento já usa primeiro, depois as sugestões do ramo dele.
   const sectionSuggestions = (() => {
+    const defaults = SECTION_SUGGESTIONS_BY_CATEGORY[businessCategory] || GENERIC_SECTIONS;
     const seen = new Set();
     const list = [];
-    for (const value of [...services.map((s) => s.category), ...SECTION_SUGGESTIONS]) {
+    for (const value of [...services.map((s) => s.category), ...defaults]) {
       const text = (value || "").trim();
       const key = text.toLowerCase();
       if (text && !seen.has(key)) {
