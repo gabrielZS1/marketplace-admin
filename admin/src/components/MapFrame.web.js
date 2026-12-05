@@ -35,7 +35,17 @@ function loadMapLibre() {
   return loader;
 }
 
-export default function MapFrame({ latitude, longitude, zoom = 16, onStatus }) {
+export default function MapFrame({
+  latitude,
+  longitude,
+  zoom = 16,
+  onStatus,
+  interactive = false,
+  onCenterChange,
+}) {
+  const centerCallback = useRef(onCenterChange);
+  centerCallback.current = onCenterChange;
+
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -54,11 +64,25 @@ export default function MapFrame({ latitude, longitude, zoom = 16, onStatus }) {
           style: MAP_STYLE_URL,
           center: [Number(longitude), Number(latitude)],
           zoom,
-          interactive: false,
+          interactive,
+          dragRotate: false,
+          pitchWithRotate: false,
+          touchPitch: false,
           attributionControl: false,
           fadeDuration: 0,
         });
         map.on("load", () => report("ready"));
+        if (interactive) {
+          map.touchZoomRotate.disableRotation();
+          map.on("moveend", () => {
+            if (cancelled) return;
+            const c = map.getCenter();
+            centerCallback.current?.({
+              latitude: Number(c.lat.toFixed(6)),
+              longitude: Number(c.lng.toFixed(6)),
+            });
+          });
+        }
         map.on("error", (e) => {
           if (/style|Failed to fetch|NetworkError/i.test(String(e?.error?.message))) {
             report("error");
@@ -71,18 +95,19 @@ export default function MapFrame({ latitude, longitude, zoom = 16, onStatus }) {
       cancelled = true;
       map?.remove();
     };
-  }, [latitude, longitude, zoom]);
+  }, [latitude, longitude, zoom, interactive]);
 
   return (
     <div
       ref={containerRef}
-      aria-hidden="true"
+      aria-hidden={interactive ? undefined : "true"}
       style={{
         flex: 1,
         width: "100%",
         height: "100%",
         backgroundColor: "#F3F4F6",
-        pointerEvents: "none",
+        pointerEvents: interactive ? "auto" : "none",
+        touchAction: interactive ? "none" : undefined,
       }}
     />
   );

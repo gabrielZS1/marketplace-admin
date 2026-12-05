@@ -13,12 +13,23 @@ export default function LocationConfirmationScreen({ navigation, route }) {
   const [error, setError] = useState(null);
   const businessId = useOnboardingStore((state) => state.businessId);
 
-  const address = route?.params?.address;
+  const street = route?.params?.street ?? route?.params?.address;
   const number = route?.params?.number;
+  const neighborhood = route?.params?.neighborhood;
+  const cep = route?.params?.cep;
+  // O servidor guarda o endereço num campo só (o número vai à parte):
+  // "Rua Baruare - Jardim Adelfiore, 05223-090". É o que o cliente vê no app.
+  const address =
+    [[street, neighborhood].filter(Boolean).join(" - "), cep].filter(Boolean).join(", ");
   const city = route?.params?.city;
   const state = route?.params?.state || "SP";
-  const latitude = route?.params?.latitude;
-  const longitude = route?.params?.longitude;
+  // Ponto vindo da busca: é onde o mapa abre. O dono arrasta o mapa e o pino (fixo no
+  // centro) marca o ponto final, que é o que vai para o servidor.
+  const initialLatitude = route?.params?.latitude;
+  const initialLongitude = route?.params?.longitude;
+  const [pin, setPin] = useState(null);
+  const latitude = pin?.latitude ?? initialLatitude;
+  const longitude = pin?.longitude ?? initialLongitude;
 
   async function handleContinue() {
     if (isLoading) return;
@@ -44,7 +55,7 @@ export default function LocationConfirmationScreen({ navigation, route }) {
       step={stepIndex("LocationConfirmation")}
       totalSteps={TOTAL_ONBOARDING_STEPS}
       title="O pino está certo?"
-      subtitle="É esse ponto que os clientes vão ver no mapa."
+      subtitle="É esse ponto que os clientes vão ver no mapa. Arraste o mapa até o pino ficar na porta do seu estabelecimento."
       footer={
         <Button
           title="Sim, confirmar"
@@ -54,17 +65,24 @@ export default function LocationConfirmationScreen({ navigation, route }) {
       }
     >
       <View className="mb-2 flex-1 overflow-hidden rounded-2xl">
-        <LocationMap latitude={latitude} longitude={longitude} />
+        <LocationMap
+          latitude={initialLatitude}
+          longitude={initialLongitude}
+          editable
+          onCenterChange={setPin}
+        />
       </View>
 
       <View className="flex-row items-center rounded-2xl border border-gray-200 bg-white px-4 py-3">
         <MapPin size={18} color="#111827" strokeWidth={2} />
         <View className="ml-3 flex-1">
           <Text numberOfLines={1} className="text-[14px] font-semibold text-[#111827]">
-            {[address, number].filter(Boolean).join(", ")}
+            {[street, number].filter(Boolean).join(", ")}
           </Text>
-          <Text className="mt-0.5 text-[12px] text-gray-400">
-            {[city, state].filter(Boolean).join(", ")}
+          <Text numberOfLines={1} className="mt-0.5 text-[12px] text-gray-400">
+            {[neighborhood, [city, state].filter(Boolean).join(" - "), cep]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         </View>
       </View>
