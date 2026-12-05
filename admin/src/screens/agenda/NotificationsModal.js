@@ -115,7 +115,8 @@ export default function NotificationsModal({
     });
   };
 
-  const sortedAppointments = [...appointments].sort(
+  // Agendamentos marcados pelo próprio estabelecimento (walkIn) não são "notificações".
+  const sortedAppointments = appointments.filter((a) => !a.walkIn).sort(
     (a, b) =>
       new Date(b.startsAt).getTime() -
       new Date(a.startsAt).getTime()

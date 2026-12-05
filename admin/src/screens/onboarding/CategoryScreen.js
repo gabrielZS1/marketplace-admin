@@ -53,6 +53,11 @@ export default function CategoryScreen({ navigation }) {
   const logout = useAuthStore((state) => state.logout);
 
   function handleBack() {
+    // Veio do aviso de cadastro: só volta para ele (lá tem "Sair da conta").
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
     Alert.alert(
       "Sair do cadastro",
       "Você ainda não terminou de cadastrar seu estabelecimento. Deseja sair da conta?",

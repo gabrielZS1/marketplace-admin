@@ -556,7 +556,8 @@ export default function AgendaScreen({ navigation, route }) {
       </ScrollView>
 
       {/* ================= MENU CRIAR ================= */}
-      {isOwner ? <CreateAppointmentMenu navigation={navigation} /> : null}
+      {/* Dono: novo agendamento, bloqueio e folga. Funcionário: só novo agendamento. */}
+      <CreateAppointmentMenu navigation={navigation} isOwner={isOwner} />
 
       {/* ================= CONFIGURAÇÕES ================= */}
 
