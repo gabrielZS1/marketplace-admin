@@ -17,7 +17,9 @@ export default function AddressScreen({ navigation }) {
     if (!isValid || isLoading) return;
     setIsLoading(true);
     navigation.navigate("AddressConfirmation", {
-      address: selectedAddress.address,
+      // Endereço salvo por uma versão antiga do app: só a 1ª parte é a rua.
+      street: selectedAddress.street ?? selectedAddress.address?.split(",")[0]?.trim(),
+      neighborhood: selectedAddress.neighborhood,
       city: selectedAddress.city,
       state: selectedAddress.state,
       cep: selectedAddress.cep,

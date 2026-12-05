@@ -74,25 +74,37 @@ export const geocodingApi = {
           address.state_code?.replace("BR-", "") ||
           "";
 
+        // Só o nome da rua (o número o dono digita na próxima tela).
+        const street =
+          address.road ||
+          address.pedestrian ||
+          item.display_name.split(",")[0].trim();
+
+        const neighborhood =
+          address.suburb ||
+          address.neighbourhood ||
+          address.quarter ||
+          address.city_district ||
+          "";
+
         return {
           id: String(item.place_id),
 
-          title:
-            [address.road, address.house_number]
-              .filter(Boolean)
-              .join(", ") ||
-            item.display_name.split(",").slice(0, 2).join(", ").trim(),
+          title: street,
 
-          subtitle: [city, state]
+          subtitle: [neighborhood, [city, state].filter(Boolean).join(" - ")]
             .filter(Boolean)
             .join(", "),
 
-          address: item.display_name,
+          street,
+
+          neighborhood,
 
           city,
 
           state,
 
+          // CEP do mapa: só um chute. A tela de conferência busca o oficial (ViaCEP).
           cep: address.postcode || "",
 
           latitude: Number(item.lat),

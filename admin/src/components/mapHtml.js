@@ -10,7 +10,9 @@
 export const MAPLIBRE_VERSION = "4.7.1";
 export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/bright";
 
-export function buildMapHtml(latitude, longitude, zoom = 15) {
+// interactive: o dono arrasta/aproxima o mapa e o pino (desenhado fixo no centro pelo
+// React Native) marca o ponto. A cada parada o centro é enviado como "center:lat,lng".
+export function buildMapHtml(latitude, longitude, zoom = 15, { interactive = false } = {}) {
   // Só números entram no HTML — nada de texto vindo de fora.
   const lat = Number(latitude);
   const lon = Number(longitude);
@@ -35,11 +37,21 @@ export function buildMapHtml(latitude, longitude, zoom = 15) {
       style: "${MAP_STYLE_URL}",
       center: [${lon}, ${lat}],
       zoom: ${zoom},
-      interactive: false,
+      interactive: ${interactive ? "true" : "false"},
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
       attributionControl: false,
       fadeDuration: 0
     });
     map.on("load", function () { send("loaded"); });
+    if (${interactive ? "true" : "false"}) {
+      map.touchZoomRotate.disableRotation();
+      map.on("moveend", function () {
+        var c = map.getCenter();
+        send("center:" + c.lat.toFixed(6) + "," + c.lng.toFixed(6));
+      });
+    }
     map.on("error", function (e) {
       if (e && e.error && /style|Failed to fetch|NetworkError/i.test(String(e.error.message))) send("error");
     });

@@ -6,7 +6,7 @@ import { WebView } from "react-native-webview";
  *
  * onStatus("loading" | "ready" | "error")
  */
-export default function MapFrame({ html, onStatus }) {
+export default function MapFrame({ html, onStatus, interactive = false, onCenterChange }) {
   return (
     <WebView
       source={{ html }}
@@ -16,7 +16,7 @@ export default function MapFrame({ html, onStatus }) {
       scrollEnabled={false}
       bounces={false}
       overScrollMode="never"
-      pointerEvents="none"
+      pointerEvents={interactive ? "auto" : "none"}
       setSupportMultipleWindows={false}
       style={{ flex: 1, backgroundColor: "#F3F4F6" }}
       onLoadStart={() => onStatus("loading")}
@@ -24,6 +24,10 @@ export default function MapFrame({ html, onStatus }) {
         const msg = e.nativeEvent.data;
         if (msg === "loaded") onStatus("ready");
         else if (msg === "error") onStatus("error");
+        else if (msg.startsWith("center:") && onCenterChange) {
+          const [lat, lng] = msg.slice(7).split(",").map(Number);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) onCenterChange({ latitude: lat, longitude: lng });
+        }
       }}
       onError={() => onStatus("error")}
       onHttpError={() => onStatus("error")}

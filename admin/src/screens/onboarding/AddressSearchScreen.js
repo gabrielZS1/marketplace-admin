@@ -50,7 +50,7 @@ export default function AddressSearchScreen({ navigation }) {
     <OnboardingScreen
       navigation={navigation}
       title="Buscar endereço"
-      subtitle="Digite a rua e o número do seu atendimento."
+      subtitle="Digite apenas o nome da rua. O número você coloca na próxima tela."
       scroll
       footer={
         <Button title="Usar este endereço" onPress={handleContinue} disabled={!selected} />
@@ -62,7 +62,7 @@ export default function AddressSearchScreen({ navigation }) {
           value={search}
           onChangeText={setSearch}
           autoFocus
-          placeholder="Ex.: Av. Paulista, 1000"
+          placeholder="Ex.: Av. Paulista"
           placeholderTextColor="#9CA3AF"
           className="ml-3 flex-1 text-[15px] text-[#111827]"
         />
