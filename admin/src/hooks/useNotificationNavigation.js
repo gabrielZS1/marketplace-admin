@@ -20,7 +20,7 @@ function openFromNotification(response, attempt = 0) {
   if (id) handled.add(id);
 
   try {
-    if (data.type === "APPOINTMENT_CREATED") {
+    if (data.type === "APPOINTMENT_CREATED" || data.type === "APPOINTMENT_CANCELLED") {
       navigationRef.navigate("Agendamento", {
         screen: "AgendaHome",
         params: { date: data.startsAt ?? null },
