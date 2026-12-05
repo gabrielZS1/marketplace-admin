@@ -59,7 +59,7 @@ export const useAuthStore = create((set, get) => ({
         return { success: false };
       }
 
-      await secureStorage.saveToken(response.token);
+      await secureStorage.saveSession(response);
       set({
         user: {
           name: response.name,
@@ -122,7 +122,7 @@ export const useAuthStore = create((set, get) => ({
         return { success: false };
       }
 
-      await secureStorage.saveToken(response.token);
+      await secureStorage.saveSession(response);
       set({
         user: {
           name: response.name,
@@ -160,7 +160,7 @@ export const useAuthStore = create((set, get) => ({
         captchaToken,
       });
 
-      await secureStorage.saveToken(response.token);
+      await secureStorage.saveSession(response);
       set({
         user: {
           name: response.name,
@@ -215,6 +215,11 @@ export const useAuthStore = create((set, get) => ({
   async logout() {
     // Web: este navegador para de receber os avisos da conta que está saindo.
     if (Platform.OS === "web") await disableWebPush(webPushApi);
+    // Invalida o token de renovação no servidor (sem internet, só limpa local).
+    const refreshToken = await secureStorage.getRefreshToken();
+    if (refreshToken) {
+      await apiClient.post("/auth/logout", { refreshToken }).catch(() => {});
+    }
     await secureStorage.removeToken();
     set({ user: null, token: null });
   },
@@ -241,7 +246,8 @@ export const useAuthStore = create((set, get) => ({
     set({ token, isLoading: true });
 
     try {
-      const me = await authApi.getMe();
+      // Se o token de acesso venceu, o apiClient renova sozinho com o de renovação.
+      const me = await getMeWithRetry();
 
       if (!ALLOWED_ROLES.includes(me.role)) {
         await secureStorage.removeToken();
@@ -249,6 +255,8 @@ export const useAuthStore = create((set, get) => ({
         return null;
       }
 
+      // Pode ter sido renovado durante o getMe: usa o token atual.
+      const currentToken = (await secureStorage.getToken()) || token;
       set({
         user: {
           name: me.name,
@@ -258,16 +266,33 @@ export const useAuthStore = create((set, get) => ({
           emailVerified: me.emailVerified,
           mustChangePassword: !!me.mustChangePassword,
         },
+        token: currentToken,
         isLoading: false,
       });
 
       setupPushNotifications();
 
-      return token;
+      return currentToken;
     } catch (err) {
-      await secureStorage.removeToken();
+      // Só apaga a sessão se o servidor recusou (token de renovação vencido/revogado).
+      // Sem internet ou servidor acordando: mantém salvo e tenta de novo na próxima abertura.
+      const rejected = err?.authFailed || err?.response?.status === 401;
+      if (rejected) {
+        await secureStorage.removeToken();
+      }
       set({ token: null, user: null, isLoading: false });
       return null;
     }
   },
 }));
+
+// Abertura do app: tenta de novo uma vez se for falha de rede (ex.: servidor acordando).
+async function getMeWithRetry() {
+  try {
+    return await authApi.getMe();
+  } catch (err) {
+    if (err?.response || err?.authFailed) throw err;
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    return authApi.getMe();
+  }
+}
