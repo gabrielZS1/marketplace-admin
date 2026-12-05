@@ -10,6 +10,7 @@ import {
   Scissors,
   Users,
   Clock,
+  Share2,
 } from "lucide-react-native";
 import {
   Image,
@@ -26,6 +27,7 @@ import { businessApi } from "../../api/businessApi";
 import { serviceApi } from "../../api/serviceApi";
 import { getEmployees } from "../../api/employeeApi";
 import { mediaUrl } from "../../utils/mediaUrl";
+import { shareBusiness } from "../../utils/shareBusiness";
 
 import BusinessSettingsMenu from "./BusinessSettingsMenu";
 import Skeleton from "../../components/ui/Skeleton";
@@ -119,6 +121,9 @@ export default function ProfileScreen({ navigation }) {
   const allDone = completedSteps === totalSteps;
   const progress = (completedSteps / totalSteps) * 100;
 
+  // Fundo da capa: a foto de perfil (sem ela, a primeira do espaço de trabalho).
+  const coverPhoto = details?.logoUrl || details?.workspacePhotos?.[0] || null;
+
   const rating = details?.rating;
   const reviewCount = details?.reviewCount ?? 0;
 
@@ -129,15 +134,36 @@ export default function ProfileScreen({ navigation }) {
         contentContainerStyle={{ paddingBottom: 110 }}
       >
         {/* CAPA + FOTO */}
-        <View className="h-[210px] bg-gray-200">
+        <View className={`h-[210px] ${coverPhoto ? "bg-white" : "bg-gray-200"}`}>
           {isLoading ? (
             <Skeleton radius={0} style={StyleSheet.absoluteFill} />
-          ) : details?.workspacePhotos?.[0] ? (
+          ) : coverPhoto ? (
+            // A mesma foto do perfil, clareada, como fundo da capa.
             <Image
-              source={{ uri: mediaUrl(details.workspacePhotos[0]) }}
+              source={{ uri: mediaUrl(coverPhoto) }}
               className="h-full w-full"
+              style={{ opacity: 0.45 }}
               resizeMode="cover"
             />
+          ) : null}
+
+          {!isLoading && status?.id ? (
+            <TouchableOpacity
+              onPress={() => shareBusiness({ id: status.id, name: status.name })}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Compartilhar perfil"
+              className="absolute right-4 top-3 h-10 w-10 items-center justify-center rounded-full bg-white"
+              style={{
+                shadowColor: "#000",
+                shadowOpacity: 0.12,
+                shadowRadius: 4,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 3,
+              }}
+            >
+              <Share2 size={18} color="#111827" />
+            </TouchableOpacity>
           ) : null}
 
           <View className="absolute -bottom-9 left-0 right-0 items-center">
