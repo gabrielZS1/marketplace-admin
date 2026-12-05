@@ -1,4 +1,6 @@
 import "./global.css";
+// Precisa vir antes de qualquer tela: faz o className funcionar em Animated.View.
+import "./src/utils/nativewindSetup";
 import { useState } from "react";
 import { View } from "react-native";
 import { StatusBar } from "expo-status-bar";

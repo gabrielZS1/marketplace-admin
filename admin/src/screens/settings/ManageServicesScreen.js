@@ -2,8 +2,11 @@ import { useCallback, useRef, useState } from "react";
 import {
   Alert,
   Animated,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -198,6 +201,11 @@ export default function ManageServicesScreen({ navigation }) {
       )}
 
       <Modal visible={!!modal} transparent animationType="none" onRequestClose={closeModal}>
+        {/* KeyboardAvoidingView: no iPhone o teclado não cobre o formulário. */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={{ flex: 1 }}
+        >
         <View className="flex-1 items-center justify-center px-6">
           <Animated.View
             pointerEvents="none"
@@ -206,9 +214,14 @@ export default function ManageServicesScreen({ navigation }) {
           />
           <Pressable onPress={closeModal} className="absolute inset-0" />
           <Animated.View
-            style={{ transform: [{ translateY: sheetY }] }}
+            style={{ transform: [{ translateY: sheetY }], maxHeight: "90%" }}
             className="w-full max-w-[400px] rounded-3xl bg-white px-6 pb-6 pt-7"
           >
+            <ScrollView
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
             <Text className="text-lg font-bold text-[#111827]">
               {modal?.mode === "edit" ? "Editar serviço" : "Novo serviço"}
             </Text>
@@ -227,6 +240,8 @@ export default function ManageServicesScreen({ navigation }) {
                 placeholder="Duração (min)"
                 placeholderTextColor="#9CA3AF"
                 keyboardType="numeric"
+                // minWidth 0: sem isso o campo não encolhe no Safari e estoura o cartão.
+                style={{ minWidth: 0 }}
                 className="h-14 flex-1 rounded-2xl border border-gray-200 px-4 text-[15px] text-[#111827]"
               />
               <TextInput
@@ -235,6 +250,7 @@ export default function ManageServicesScreen({ navigation }) {
                 placeholder="Preço (R$)"
                 placeholderTextColor="#9CA3AF"
                 keyboardType="decimal-pad"
+                style={{ minWidth: 0 }}
                 className="h-14 flex-1 rounded-2xl border border-gray-200 px-4 text-[15px] text-[#111827]"
               />
             </View>
@@ -253,8 +269,10 @@ export default function ManageServicesScreen({ navigation }) {
             <TouchableOpacity onPress={closeModal} className="mt-2 h-11 items-center justify-center">
               <Text className="text-[14px] font-medium text-gray-500">Cancelar</Text>
             </TouchableOpacity>
+            </ScrollView>
           </Animated.View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </Screen>
   );

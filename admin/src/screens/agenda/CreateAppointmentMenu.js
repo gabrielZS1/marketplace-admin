@@ -3,11 +3,14 @@ import { Animated, Text, TouchableOpacity, View } from "react-native";
 import { Plus } from "lucide-react-native";
 
 const OPTIONS = [
-  { key: "block", label: "Bloquear horário", dark: true },
-  { key: "dayoff", label: "Adicionar folga", dark: false },
+  // Cliente sem conta no app (balcão, telefone, WhatsApp): dono e funcionário podem marcar.
+  { key: "appointment", label: "Novo agendamento", dark: true, ownerOnly: false },
+  { key: "block", label: "Bloquear horário", dark: true, ownerOnly: true },
+  { key: "dayoff", label: "Adicionar folga", dark: false, ownerOnly: true },
 ];
 
-export default function CreateAppointmentMenu({ navigation }) {
+export default function CreateAppointmentMenu({ navigation, isOwner = true }) {
+  const options = OPTIONS.filter((option) => isOwner || !option.ownerOnly);
   const [open, setOpen] = useState(false);
   const overlayOpacity = useRef(new Animated.Value(0)).current;
   const optionsTranslateY = useRef(new Animated.Value(20)).current;
@@ -94,12 +97,16 @@ export default function CreateAppointmentMenu({ navigation }) {
             opacity: overlayOpacity,
           }}
         >
-          {OPTIONS.map((option) => (
+          {options.map((option) => (
             <TouchableOpacity
               key={option.key}
               activeOpacity={0.8}
               onPress={() => {
                 toggle();
+
+                if (option.key === "appointment") {
+                  navigation.navigate("CreateManualAppointment");
+                }
 
                 if (option.key === "block") {
                   navigation.navigate("CreateTimeBlock");
