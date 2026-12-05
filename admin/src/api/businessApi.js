@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import { appendImage, uploadHeaders } from "../utils/imageUpload";
 
 export const businessApi = {
   // Status da assinatura do negócio do dono logado.
@@ -37,17 +38,15 @@ export const businessApi = {
   async uploadLogo(businessId, imageUri) {
     const formData = new FormData();
 
-    formData.append("file", {
-      uri: imageUri,
-      name: "logo.jpg",
-      type: "image/jpeg",
-    });
+    await appendImage(formData, imageUri, "logo");
 
     const { data } = await apiClient.post(
       `/businesses/${businessId}/logo`,
       formData,
       {
-        headers: { "Content-Type": "multipart/form-data" },
+        headers: uploadHeaders(),
+        // envio de foto pode demorar mais que o resto (internet do celular)
+        timeout: 120000,
       }
     );
 
@@ -66,17 +65,15 @@ export const businessApi = {
   async uploadPhoto(businessId, imageUri, category = "PORTFOLIO") {
     const formData = new FormData();
 
-    formData.append("file", {
-      uri: imageUri,
-      name: "photo.jpg",
-      type: "image/jpeg",
-    });
+    await appendImage(formData, imageUri, "photo");
 
     const { data } = await apiClient.post(
       `/businesses/${businessId}/photos?category=${category}`,
       formData,
       {
-        headers: { "Content-Type": "multipart/form-data" },
+        headers: uploadHeaders(),
+        // envio de foto pode demorar mais que o resto (internet do celular)
+        timeout: 120000,
       }
     );
 
