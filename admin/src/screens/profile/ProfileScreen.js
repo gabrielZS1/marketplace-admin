@@ -20,10 +20,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 
 import { businessApi } from "../../api/businessApi";
+import { useBusinessStore } from "../../store/businessStore";
 import { serviceApi } from "../../api/serviceApi";
 import { getEmployees } from "../../api/employeeApi";
 import { mediaUrl } from "../../utils/mediaUrl";
@@ -80,17 +81,25 @@ function buildChecklist(details, services, employees) {
   ];
 }
 
-export default function ProfileScreen({ navigation }) {
+export default function ProfileScreen({ navigation, route }) {
   const [status, setStatus] = useState(null);
   const [details, setDetails] = useState(null);
   const [services, setServices] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  const fetchStatus = useBusinessStore((s) => s.fetchStatus);
+
+  // Veio do aviso "Você ainda não aparece para os clientes": abre a lista de etapas.
+  const openChecklist = route?.params?.openChecklist;
+  useEffect(() => {
+    if (openChecklist) setExpanded(true);
+  }, [openChecklist]);
 
   const load = useCallback(async () => {
     try {
-      const st = await businessApi.getMyStatus();
+      // Pelo store: atualiza também o aviso de perfil incompleto no topo do app.
+      const st = await fetchStatus();
       setStatus(st);
       if (st?.id) {
         const [det, svc, emp] = await Promise.all([
@@ -107,7 +116,7 @@ export default function ProfileScreen({ navigation }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [fetchStatus]);
 
   useFocusEffect(
     useCallback(() => {
@@ -247,6 +256,11 @@ export default function ProfileScreen({ navigation }) {
                     ? "Tudo certo — seu perfil está completo"
                     : `${completedSteps} de ${totalSteps} concluído`}
                 </Text>
+                {!allDone ? (
+                  <Text className="mt-1 text-[11px] leading-4 text-amber-700">
+                    Seu estabelecimento só aparece para os clientes quando todas as etapas estiverem concluídas.
+                  </Text>
+                ) : null}
               </View>
               )}
 
