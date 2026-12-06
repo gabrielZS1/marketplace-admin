@@ -7,6 +7,8 @@ import AdminTabs from "./AdminTabs";
 import TrialExpiredScreen from "../screens/subscription/TrialExpiredScreen";
 import ForceChangePasswordScreen from "../screens/auth/ForceChangePasswordScreen";
 import SubscriptionBanner from "../components/SubscriptionBanner";
+import ProfileIncompleteBanner from "../components/ProfileIncompleteBanner";
+import { isSubscriptionBannerVisible } from "../utils/topBanners";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { useAuthStore } from "../store/authStore";
 import { useBusinessStore } from "../store/businessStore";
@@ -25,10 +27,12 @@ function isBlocked(status) {
 function AppShell() {
   // Toque numa notificação de novo agendamento abre a Agenda no dia certo.
   useNotificationNavigation();
+  const status = useBusinessStore((s) => s.status);
 
   return (
     <View className="flex-1">
       <SubscriptionBanner />
+      <ProfileIncompleteBanner belowOtherBanner={isSubscriptionBannerVisible(status)} />
       <AdminTabs />
     </View>
   );
